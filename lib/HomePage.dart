@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'SorryPoemScreen.dart';
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:sorry_2026/AdManager/ad_helper.dart';
@@ -53,18 +54,27 @@ class _HomePageState extends State<HomePage>
   @override
   void initState() {
     super.initState();
-    WidgetsFlutterBinding.ensureInitialized().addPostFrameCallback(
-      (_) => initPlugin(),
-    );
 
+    // Hook up singletons synchronously.
     projectManager.listener = this;
-
     adManager.adListener = this;
-
     projectManager.startApp();
 
-    adManager.loadAdsInAdManager();
-    loadBannerAd();
+    // ATT + MobileAds must run AFTER the first frame or iOS silently denies
+    // the ATT prompt and ads crash in release mode on real devices.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await initPlugin();
+      } catch (e) {
+        debugPrint('ATT init failed: $e');
+      }
+      try {
+        adManager.loadAdsInAdManager();
+        loadBannerAd();
+      } catch (e) {
+        debugPrint('Ad manager init failed: $e');
+      }
+    });
   }
 
  void loadBannerAd() {
@@ -919,6 +929,20 @@ class _HomePageState extends State<HomePage>
       ),
 
       drawer: MyDrawer(),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const SorryPoemScreen(),
+            ),
+          );
+        },
+        icon: const Icon(Icons.edit_note),
+        label: const Text('AI Apology'),
+        backgroundColor: const Color(0xFF2C3E50),
+        foregroundColor: Colors.white,
+      ),
     );
   }
 
